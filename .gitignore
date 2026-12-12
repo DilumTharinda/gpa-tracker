@@ -1,0 +1,16 @@
+cat > .gitignore <<'EOF'
+.venv/
+.venv-workers/
+python_modules/
+__pycache__/
+.pytest_cache/
+.wrangler/
+.dev.vars
+node_modules/
+frontend/dist/
+frontend/.angular/
+*.sql.bak
+backup-*.sql
+.DS_Store
+EOF
+git add . && git commit -m "docs: add planning documents"
