@@ -1,0 +1,53 @@
+<div class="shell">
+  <aside class="sidebar" aria-label="Primary navigation">
+    <div class="brand">
+      <div class="brand-title">GPA Tracker</div>
+      <div class="brand-sub">UoK BSc IT</div>
+    </div>
+    <nav class="side-nav">
+      @for (item of navItems; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.exact }"
+          class="nav-link"
+        >
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+    @if (userEmail()) {
+      <div class="user-pill">{{ userEmail() }}</div>
+    }
+  </aside>
+
+  <main class="main-content">
+    @if (session.sessionExpired()) {
+      <div class="session-banner alert alert-warning" role="alert">
+        <span>Your Cloudflare Access session expired.</span>
+        <button type="button" class="btn btn-sm btn-primary" (click)="session.reloadPage()">
+          Reload
+        </button>
+      </div>
+    }
+
+    <router-outlet />
+  </main>
+
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    @for (item of navItems; track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: item.exact }"
+        class="bottom-link"
+      >
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+
+  @if (session.toastMessage(); as msg) {
+    <div class="toast" role="status" aria-live="polite">{{ msg }}</div>
+  }
+</div>
