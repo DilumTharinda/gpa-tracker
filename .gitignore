@@ -8,6 +8,7 @@ __pycache__/
 node_modules/
 frontend/dist/
 frontend/.angular/
+frontend/coverage/
 *.sql.bak
 backup-*.sql
 .DS_Store

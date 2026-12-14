@@ -252,7 +252,6 @@ export class ResultsPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.api.listCourses().subscribe({ next: (list) => this.courses.set(list) });
-    this.loadAllResults();
 
     this.route.queryParamMap.subscribe((params) => {
       const yearRaw = params.get('year');
@@ -273,6 +272,11 @@ export class ResultsPageComponent implements OnInit {
     });
   }
 
+  private hasActiveFilters(): boolean {
+    const f = this.filters();
+    return f.year !== null || f.semester !== null || f.status !== null || f.q.trim().length > 0;
+  }
+
   onFiltersChange(next: ResultFilters): void {
     this.filters.set(next);
     const queryParams: Record<string, string | number | null> = {
@@ -291,6 +295,9 @@ export class ResultsPageComponent implements OnInit {
     this.api.listResults(this.filters()).subscribe({
       next: (res) => {
         this.response.set(res);
+        if (!this.hasActiveFilters()) {
+          this.allResults.set(res.items);
+        }
         this.loading.set(false);
       },
       error: (err) => {
@@ -301,6 +308,7 @@ export class ResultsPageComponent implements OnInit {
   }
 
   loadAllResults(): void {
+    if (!this.hasActiveFilters()) return;
     this.api.listResults().subscribe({
       next: (res) => this.allResults.set(res.items),
     });
@@ -311,6 +319,7 @@ export class ResultsPageComponent implements OnInit {
     this.editingAttempt.set(null);
     this.dialogError.set(null);
     this.dialogOpen.set(true);
+    this.loadAllResults();
   }
 
   openEdit(course: Course, attempt: Attempt): void {

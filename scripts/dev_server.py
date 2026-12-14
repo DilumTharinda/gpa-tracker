@@ -63,11 +63,24 @@ def _init_db() -> ThreadSafeSqliteDatabase:
     return ThreadSafeSqliteDatabase(conn)
 
 
+def _read_dev_email() -> str:
+    dev_vars = ROOT / ".dev.vars"
+    if dev_vars.exists():
+        for line in dev_vars.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("ALLOWED_EMAIL="):
+                val = line.split("=", 1)[1].strip().strip("\"'")
+                if val:
+                    return val
+    return "dev@example.com"
+
+
 def _build_app() -> Any:
     db = _init_db()
+    dev_email = _read_dev_email()
     application = create_app()
     application.dependency_overrides[get_db] = lambda: db
-    application.dependency_overrides[get_current_user_email] = lambda: "dev@example.com"
+    application.dependency_overrides[get_current_user_email] = lambda: dev_email
     return application
 
 

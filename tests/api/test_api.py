@@ -20,6 +20,9 @@ def test_me_authenticated(client: AsgiTestClient):
     resp = client.get("/api/me")
     assert resp.status_code == 200
     assert resp.json() == {"email": "student@example.com"}
+    assert resp.headers.get("cache-control") == "no-store"
+    assert resp.headers.get("x-content-type-options") == "nosniff"
+    assert resp.headers.get("x-frame-options") == "DENY"
 
 
 def test_settings_get_and_update(client: AsgiTestClient):

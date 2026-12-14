@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay, tap } from 'rxjs';
 import {
   Attempt,
   Course,
@@ -21,6 +21,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
+  private coursesCache$: Observable<Course[]> | null = null;
 
   getMe(): Observable<MeResponse> {
     return this.http.get<MeResponse>('/api/me');
@@ -35,19 +36,43 @@ export class ApiService {
   }
 
   listCourses(filters?: Partial<ResultFilters>): Observable<Course[]> {
+    const hasFilters =
+      filters &&
+      (filters.year != null ||
+        filters.semester != null ||
+        Boolean(filters.status) ||
+        Boolean(filters.q && filters.q.trim()));
+    if (!hasFilters) {
+      if (!this.coursesCache$) {
+        this.coursesCache$ = this.http
+          .get<Course[]>('/api/courses')
+          .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+      }
+      return this.coursesCache$;
+    }
     return this.http.get<Course[]>('/api/courses', { params: this.buildFilterParams(filters) });
   }
 
+  invalidateCoursesCache(): void {
+    this.coursesCache$ = null;
+  }
+
   createCourse(payload: CourseCreate): Observable<Course> {
-    return this.http.post<Course>('/api/courses', payload);
+    return this.http
+      .post<Course>('/api/courses', payload)
+      .pipe(tap(() => this.invalidateCoursesCache()));
   }
 
   updateCourse(code: string, payload: Partial<Omit<CourseCreate, 'code'>>): Observable<Course> {
-    return this.http.patch<Course>(`/api/courses/${encodeURIComponent(code)}`, payload);
+    return this.http
+      .patch<Course>(`/api/courses/${encodeURIComponent(code)}`, payload)
+      .pipe(tap(() => this.invalidateCoursesCache()));
   }
 
   deleteCourse(code: string): Observable<void> {
-    return this.http.delete<void>(`/api/courses/${encodeURIComponent(code)}`);
+    return this.http
+      .delete<void>(`/api/courses/${encodeURIComponent(code)}`)
+      .pipe(tap(() => this.invalidateCoursesCache()));
   }
 
   listResults(filters?: Partial<ResultFilters>): Observable<ResultsListResponse> {

@@ -20,11 +20,12 @@ def _b64url_decode(segment: str) -> bytes:
     return base64.urlsafe_b64decode(segment + padding)
 
 
-async def _fetch_jwks(team_domain: str) -> list[dict[str, Any]]:
+async def _fetch_jwks(team_domain: str, *, force_refresh: bool = False) -> list[dict[str, Any]]:
     now = time.time()
-    cached = _JWKS_CACHE.get(team_domain)
-    if cached and cached[0] > now:
-        return cached[1]
+    if not force_refresh:
+        cached = _JWKS_CACHE.get(team_domain)
+        if cached and cached[0] > now:
+            return cached[1]
 
     url = f"https://{team_domain}/cdn-cgi/access/certs"
     # Cloudflare Python Workers runtime exposes js.fetch; fall back to urllib in standard Python.
@@ -64,13 +65,20 @@ async def _verify_rs256_webcrypto(
     usages_js = to_js(["verify"])
     key = await crypto.subtle.importKey("jwk", jwk_js, algo_js, False, usages_js)
 
-    sig_arr = Uint8Array.new(list(signature))
-    data_arr = Uint8Array.new(list(signing_input))
+    sig_arr = Uint8Array.new(signature)
+    data_arr = Uint8Array.new(signing_input)
     return bool(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, sig_arr, data_arr))
 
 
 async def verify_access_jwt(token: str, config: AppConfig) -> str:
-    """Verify a Cloudflare Access JWT and return the authenticated email."""
+    """Verify a Cloudflare Access JWT (fail-closed) and return the authenticated email."""
+    if not config.access_team_domain or not config.access_aud or not config.allowed_email:
+        raise AppError(
+            401,
+            "unauthorized",
+            "Access authentication is not configured (missing team domain, AUD, or allowed email).",
+        )
+
     parts = token.split(".")
     if len(parts) != 3:
         raise AppError(401, "unauthorized", "Malformed Access token.")
@@ -95,17 +103,21 @@ async def verify_access_jwt(token: str, config: AppConfig) -> str:
         raise AppError(401, "unauthorized", "Access token is not yet valid.")
 
     expected_iss = f"https://{config.access_team_domain}"
-    if config.access_team_domain and payload.get("iss") != expected_iss:
+    if payload.get("iss") != expected_iss:
         raise AppError(401, "unauthorized", "Access token issuer mismatch.")
 
     aud = payload.get("aud")
     aud_list = aud if isinstance(aud, list) else [aud]
-    if config.access_aud and config.access_aud not in aud_list:
+    if config.access_aud not in aud_list:
         raise AppError(401, "unauthorized", "Access token audience mismatch.")
 
     keys = await _fetch_jwks(config.access_team_domain)
     kid = header.get("kid")
     matching_keys = [k for k in keys if not kid or k.get("kid") == kid]
+    if not matching_keys and kid:
+        # Handle Cloudflare Access key rotation by refreshing the JWKS cache once.
+        keys = await _fetch_jwks(config.access_team_domain, force_refresh=True)
+        matching_keys = [k for k in keys if k.get("kid") == kid]
     if not matching_keys:
         raise AppError(401, "unauthorized", "Signing key not found.")
 
@@ -129,7 +141,7 @@ async def verify_access_jwt(token: str, config: AppConfig) -> str:
     email = str(payload.get("email", "")).strip().lower()
     if not email:
         raise AppError(401, "unauthorized", "Access token missing email claim.")
-    if config.allowed_email and email != config.allowed_email:
+    if email != config.allowed_email:
         raise AppError(401, "unauthorized", "Email is not authorized for this application.")
 
     return email

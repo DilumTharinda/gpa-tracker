@@ -85,7 +85,7 @@ class ResultCreate(BaseModel):
     course_code: str
     grade: GradeLiteral
     attempt: int | None = Field(default=None, ge=1)
-    academic_year: str | None = None
+    academic_year: str | None = Field(default=None, max_length=16, pattern=r"^\d{4}(/\d{2})?$")
     semester_taken: int | None = Field(default=None, ge=1, le=8)
 
 
@@ -98,7 +98,7 @@ class ResultCreateResponse(BaseModel):
 class ResultUpdate(BaseModel):
     grade: GradeLiteral | None = None
     attempt: int | None = Field(default=None, ge=1)
-    academic_year: str | None = None
+    academic_year: str | None = Field(default=None, max_length=16, pattern=r"^\d{4}(/\d{2})?$")
     semester_taken: int | None = Field(default=None, ge=1, le=8)
 
 
