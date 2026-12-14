@@ -4,7 +4,7 @@
 
 GPA Tracker lets one student record course grades and see GPA and degree progress, following the University of Kelaniya Faculty of Science Handbook 2023/2024 rules for **BSc (IT)** (3-year exit) and **BSc Hons (IT)** (4-year). It is a **single-user personal tool**.
 
-**In scope (v1):** result entry, year/semester filtering, overall/semester/year GPA, repeat handling, non-GPA units, target GPA planner, class and credit eligibility tracker, Google login via Cloudflare Access.
+**In scope (v1):** result entry (letter grades `A+..E` plus `PASS`/`FAIL` for non-GPA `GNCT` units), year/semester filtering, overall/semester/year GPA, repeat handling, non-GPA units, target GPA planner, class and credit eligibility tracker, light/dark theme, Google login via Cloudflare Access.
 
 **Out of scope (v1):** marks-to-grade conversion, what-if simulator, charts, CSV/PDF export, multi-user accounts, other degrees (MIT, SENG, ...), official transcripts, notifications, offline mode.
 

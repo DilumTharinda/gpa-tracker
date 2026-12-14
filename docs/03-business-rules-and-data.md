@@ -20,6 +20,7 @@ All rules come from the **Faculty of Science Student Handbook 2023/2024, Univers
 | 00–24 | E | 0.0 |
 
 - Results are entered as **grades** (marks entry is out of scope).
+- Non-GPA `GNCT` units (`GNCT 13212`, `GNCT 23212`) use **Pass / Fail** grading (`PASS` / `FAIL`) instead of letter grades. Internally `PASS` maps to `2.0` (satisfies C-or-better eligibility) and `FAIL` maps to `0.0` (does not satisfy eligibility); both are excluded from GPA because `counts_gpa = 0`.
 - "Absent" is recorded as **E (0.0)** and still counts, because every registered unit is included [2.2].
 - Comparison helpers used by the rules below: *D or better* = grade point ≥ 1.0, *C or better* ≥ 2.0, *B or better* ≥ 3.0, *A or better* = 4.0 (A+ or A; A- is below).
 
@@ -44,7 +45,7 @@ Flagged `counts_gpa = 0` in the seed (the handbook marks them "credits not count
 |---|---|
 | ACLT 11013, ACLT 12022, ACLT 21032 | ACLT 11013 must still be passed at C or better within the first two years |
 | CMSK 14012, 14022, 14032, 14042, 14052 | Complementary skills; at least one is expected in Years 1–2 |
-| GNCT 13212, GNCT 23212 | Personal Progress Development I/II; still need C or better for the degree |
+| GNCT 13212, GNCT 23212 | Personal Progress Development I/II; graded `PASS` / `FAIL` (must pass for the degree) |
 
 Open question: whether non-GPA credits count toward the *credit totals* in the eligibility rules (72/102/132 etc.). The handbook text for the IT degree does not say; the app assumes **they do not count** and exposes a setting to change this.
 
@@ -194,7 +195,10 @@ erDiagram
 
 The grade scale lives in code (a constant), not in the database. Derived values (year, semester, GPA, effective grade) are computed, never stored.
 
-**Seed:** `scripts/gen_seed.py` reads `data/courses_it.csv` (same columns as the table below) and writes `migrations/0002_seed_courses.sql`. Review the CSV against the PDF whenever the handbook changes.
+**Seed & migrations:**
+- `migrations/0001_init.sql` creates `settings`, `courses`, and `results`.
+- `scripts/gen_seed.py` reads `data/courses_it.csv` (same columns as the table below) and writes `migrations/0002_seed_courses.sql`. Review the CSV against the PDF whenever the handbook changes.
+- `migrations/0003_pass_fail_grades.sql` extends `results.grade` to allow `'PASS'` and `'FAIL'` for non-GPA `GNCT` units while preserving existing rows.
 
 ## 8. IT course catalogue (seed data)
 

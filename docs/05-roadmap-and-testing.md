@@ -30,12 +30,15 @@ gpa-tracker/
 │        └─ eligibility.py    # B1–B9, H1–H8, class rules
 ├─ migrations/
 │  ├─ 0001_init.sql
-│  └─ 0002_seed_courses.sql   # generated
+│  ├─ 0002_seed_courses.sql   # generated
+│  └─ 0003_pass_fail_grades.sql
 ├─ data/courses_it.csv        # source for the seed (reviewed against the PDF)
-├─ scripts/gen_seed.py
+├─ scripts/
+│  ├─ gen_seed.py
+│  └─ dev_server.py           # fast local FastAPI + SQLite dev server
 ├─ tests/
-│  ├─ unit/                   # rules/*
-│  └─ api/                    # FastAPI TestClient with in-memory SQLite
+│  ├─ unit/                   # rules/* and auth.py
+│  └─ api/                    # FastAPI ASGI tests with in-memory SQLite
 ├─ frontend/                  # Angular app (see doc 04 §2.4)
 └─ .github/workflows/ci-deploy.yml
 ```
@@ -172,81 +175,38 @@ Build small fixtures (lists of course, grade pairs) for each case.
 - `tests/fixtures/` holds the handbook example and a realistic Year 1–2 set built from the seed catalogue.
 - After every re-seed, a test asserts the compulsory credit totals (41 / 38 / 21 / 18) and that no course code is duplicated.
 
-## 5. CI/CD sketch (`.github/workflows/ci-deploy.yml`)
+## 5. CI/CD (`.github/workflows/ci-deploy.yml`)
 
-Versions and commands are indicative; check current action versions and Python Workers tooling when you create it.
+Three jobs run on GitHub Actions (Node 24 + `uv`):
+1. **`Test & Build`** (`test-and-build`) — runs on every PR to `main` and every push to `main`: `uv run pytest -v`, `npm test -- --watch=false`, `npm run build`, and uploads `frontend/dist/gpa-tracker/browser` as a workflow artifact.
+2. **`Preview Deploy (PR)`** (`preview`) — runs on same-repo PRs to `main` after `Test & Build` passes: downloads `frontend-dist`, runs `uv run pywrangler sync`, and uploads a preview version (`npx --yes wrangler versions upload --preview-alias pr-<N>`) linked via GitHub `environment: preview` (`https://pr-<N>-gpa-tracker.official-web-site.workers.dev/`).
+3. **`Deploy to Cloudflare (main only)`** (`deploy`) — runs only on pushes/merges to `main` after `Test & Build` passes: downloads `frontend-dist`, applies remote D1 migrations (`npx --yes wrangler d1 migrations apply gpa-tracker --remote`), and deploys (`uv run pywrangler deploy`) linked via GitHub `environment: production` (`https://gpa-tracker.official-web-site.workers.dev/`).
 
-```yaml
-name: ci-deploy
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-jobs:
-  build-test-deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync
-      - run: uv run pytest
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-        working-directory: frontend
-      - run: npm test -- --watch=false --browsers=ChromeHeadless
-        working-directory: frontend
-      - run: npm run build
-        working-directory: frontend
-
-      - name: Apply migrations and deploy (main only)
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx wrangler d1 migrations apply gpa-tracker --remote
-          uv run pywrangler deploy
-```
-
-- Secrets: an API token limited to Workers and D1 edit permissions, plus the account ID, stored as repository secrets.
-- Cloudflare's Git integration: connect the repo for **branch preview builds only**; do not let it also deploy `main`.
-- Migrations are forward-only and run before the deploy; never edit an applied migration, add a new one.
+- Secrets required under **Repository secrets**: `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit + D1 Edit + Account Settings Read) and `CLOUDFLARE_ACCOUNT_ID`.
+- Migrations are forward-only and run before deploy; never edit an applied migration, add a new one.
 
 ## 6. Commands cheat sheet
 
-Verify against the current Cloudflare and Angular docs when you run them for the first time.
-
 ```bash
 # --- backend setup ---
-uv init gpa-tracker && cd gpa-tracker
-uv add fastapi pydantic
-uv add --dev pytest workers-py          # workers-py provides pywrangler
+uv sync
+uv run pytest -v
 
 # --- database ---
-npx wrangler d1 create gpa-tracker                      # copy database_id into wrangler.jsonc
 npx wrangler d1 migrations apply gpa-tracker --local
 npx wrangler d1 migrations apply gpa-tracker --remote
 npx wrangler d1 export gpa-tracker --remote --output backup-$(date +%F).sql
 
 # --- run locally ---
-uv run pywrangler dev                                   # http://localhost:8787
-cd frontend && npm start                                # ng serve with proxy.conf.json
+uv run --no-sync python scripts/dev_server.py           # fast local FastAPI + SQLite (:8787)
+npx wrangler dev                                        # local Cloudflare Worker + D1 (:8787)
+nvm use 24 && cd frontend && npm start                  # Angular dev server (:4200, proxies /api)
 
 # --- test and deploy ---
-uv run pytest
-cd frontend && npm run build
+uv run pytest -v
+nvm use 24 && cd frontend && npm test -- --watch=false && npm run build
 uv run pywrangler deploy
 npx wrangler tail                                       # live logs
-
-# --- frontend setup ---
-npm install -g @angular/cli
-ng new frontend --routing --style=css
 ```
 
 ## 7. Milestones
