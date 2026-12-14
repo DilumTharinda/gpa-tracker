@@ -1,16 +1,21 @@
 # GPA Tracker
 
+[![CI & Deploy](https://github.com/DilumTharinda/gpa-tracker/actions/workflows/ci-deploy.yml/badge.svg?branch=main)](https://github.com/DilumTharinda/gpa-tracker/actions/workflows/ci-deploy.yml)
+
 A personal GPA calculator for the **BSc (IT)** and **BSc Hons (IT)** degrees, Department of Industrial Management, University of Kelaniya. Rules follow the **Faculty of Science Student Handbook 2023/2024**.
 
 > Unofficial personal tool. The handbook and your department are the authority; if they disagree with this app, they win.
 
+**Live app:** https://gpa-tracker.official-web-site.workers.dev/ *(protected by Cloudflare Access)*
+
 ## What it does
 
 - Enter your grade for each course unit; year, semester and credits are read from the **course code** (e.g. `INTE 21323` = Year 2, semester digit 1, 3 credits).
-- Filter results by **year of study (1–4)** and **semester (1–8)**.
-- Show **overall GPA**, **semester GPA** and **year GPA** using the handbook's credit-weighted formula.
-- **Target GPA planner**: what average grade you need in your remaining credits.
-- **Class and credit eligibility tracker**: progress against the degree and class rules for your track.
+- Filter results by **year of study (1–4)**, **semester (1–8)**, **status (C/O/A)**, and text search.
+- Show **overall GPA**, **semester GPA** and **year GPA** using the handbook's credit-weighted formula, with automatic repeat capping at `C (2.0)`.
+- **Target GPA planner**: what average grade you need in your remaining credits (with 2.00 / 3.00 / 3.30 / 3.70 shortcuts).
+- **Class and credit eligibility tracker**: progress against all BSc (IT) (`B1–B9`), BSc Hons (IT) (`H1–H8`), and Honours class rules.
+- Light/dark theme toggle and mobile-first responsive UI.
 
 ## Stack
 
@@ -18,9 +23,9 @@ A personal GPA calculator for the **BSc (IT)** and **BSc Hons (IT)** degrees, De
 |---|---|
 | Backend | FastAPI on Cloudflare Python Workers, managed with `uv` |
 | Database | Cloudflare D1 (SQLite) |
-| Frontend | Angular, built to static assets and served by the same Worker |
-| Login | Cloudflare Access with Google as the identity provider (free tier, your account only) |
-| CI/CD | GitHub Actions for tests and production deploys; Cloudflare Git integration for branch previews |
+| Frontend | Angular 22 (standalone components, signals), built to static assets served by the same Worker |
+| Login | Cloudflare Access (Google IdP) + RS256 JWT verification in the Worker |
+| CI/CD | GitHub Actions (`Test & Build` on PRs & `main`; `Deploy to Cloudflare` on `main` pushes) |
 
 ## Documents
 
@@ -32,24 +37,27 @@ A personal GPA calculator for the **BSc (IT)** and **BSc Hons (IT)** degrees, De
 | 4 | [docs/04-api-and-ui-spec.md](docs/04-api-and-ui-spec.md) | REST endpoints, Angular screens and flows |
 | 5 | [docs/05-roadmap-and-testing.md](docs/05-roadmap-and-testing.md) | Folder structure, build phases, test plan, CI sketch |
 
-Suggested reading order: SRS → business rules → architecture → API/UI → roadmap.
+## Quick start (local development)
 
-## Quick start (once the code exists)
+Requires **Python 3.13+**, **`uv`**, and **Node 24** (`nvm use 24`).
 
 ```bash
-# backend
+# 1. Install backend dependencies & run tests
 uv sync
-uv run pywrangler dev            # Worker + local D1 on http://localhost:8787
+uv run pytest -v
 
-# frontend (second terminal)
-cd frontend && npm install && npm start    # ng serve with /api proxied to :8787
+# 2. Start the fast local FastAPI server (http://127.0.0.1:8787, auto-seeded SQLite)
+uv run --no-sync python scripts/dev_server.py
+# (Or test the actual Cloudflare Worker runtime: npx wrangler d1 migrations apply gpa-tracker --local && npx wrangler dev)
 
-# tests
-uv run pytest
+# 3. Start the Angular frontend (second terminal, http://localhost:4200)
+nvm use 24
+cd frontend && npm ci && npm start
+
+# 4. Frontend tests & production build
+cd frontend && npm test -- --watch=false && npm run build
 ```
-
-Commands for creating the D1 database, running migrations and deploying are in [the roadmap](docs/05-roadmap-and-testing.md#6-commands-cheat-sheet). Check them against the current Cloudflare docs when you set up, since Python Workers tooling is still moving quickly.
 
 ## Status
 
-Planning stage. No application code yet. Open questions are listed at the end of the SRS.
+**v1 live** — deployed on Cloudflare Workers + D1 via GitHub Actions on pushes to `main`.
