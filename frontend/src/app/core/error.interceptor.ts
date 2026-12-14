@@ -29,7 +29,11 @@ export function extractErrorMessage(err: unknown, fallback = 'Something went wro
       return 'Your session expired. Please reload to sign in again.';
     }
     if (err.status) {
-      return `Request failed (HTTP ${err.status} ${err.statusText || ''}). Check that pywrangler dev is running on port 8787.`.trim();
+      const hint =
+        typeof window !== 'undefined' && window.location.hostname === 'localhost'
+          ? ' Check that the local API server is running on port 8787.'
+          : '';
+      return `Request failed (HTTP ${err.status}${err.statusText ? ' ' + err.statusText : ''}).${hint}`;
     }
   }
   return fallback;

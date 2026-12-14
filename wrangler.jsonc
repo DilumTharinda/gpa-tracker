@@ -16,11 +16,9 @@
       "database_id": "35a73248-920d-429c-8e70-004cccc5d0eb"
     }
   ],
+  "keep_vars": true,
   "vars": {
-    "ENVIRONMENT": "production",
-    "ACCESS_TEAM_DOMAIN": "REPLACE_WITH_TEAM.cloudflareaccess.com",
-    "ACCESS_AUD": "REPLACE_WITH_ACCESS_AUD",
-    "ALLOWED_EMAIL": "REPLACE_WITH_YOUR_EMAIL"
+    "ENVIRONMENT": "production"
   }
 }
 

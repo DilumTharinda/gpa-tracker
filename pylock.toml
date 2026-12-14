@@ -19,18 +19,13 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/a9/16/7757fb84c819acc
 
 [[packages]]
 name = "fastapi"
-version = "0.168.0"
-wheels = [{ url = "https://files.pythonhosted.org/packages/cb/0a/9fed16b3e438813648fab616ec85298f2b2293c6dc2fd489a3d31c7186b4/fastapi-0.168.0-py3-none-any.whl", upload-time = 2026-12-11T22:46:15Z, size = 162023, hashes = { sha256 = "9f16e57ab409c564c4e344bc40630150a37777f68166e83cac170ec23617bc98" } }]
+version = "0.129.2"
+wheels = [{ url = "https://files.pythonhosted.org/packages/18/d0/a89a640308016c7fff8d2a47b86cc03ee7cca780b5079d0b69f466f9e1a9/fastapi-0.129.2-py3-none-any.whl", upload-time = 2026-02-21T17:25:47Z, size = 103227, hashes = { sha256 = "e21d9f6e8db376655187905ad0145edd6f6a4e5f2bff241c4efb8a0bffd6a540" } }]
 
 [[packages]]
 name = "idna"
 version = "3.22"
 wheels = [{ url = "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl", upload-time = 2026-12-10T23:00:31Z, size = 70668, hashes = { sha256 = "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4" } }]
-
-[[packages]]
-name = "opentelemetry-api"
-version = "1.46.1"
-wheels = [{ url = "https://files.pythonhosted.org/packages/f1/f0/20152aa78eaed1f3546b5ab5694084370244c562f930f74c4ad8a31170dd/opentelemetry_api-1.46.1-py3-none-any.whl", upload-time = 2026-12-04T21:25:41Z, size = 65371, hashes = { sha256 = "d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5" } }]
 
 [[packages]]
 name = "pydantic"
@@ -47,8 +42,8 @@ wheels = [{ url = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pydantic_core-2
 
 [[packages]]
 name = "starlette"
-version = "1.10.0"
-wheels = [{ url = "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl", upload-time = 2026-10-24T15:04:10Z, size = 80571, hashes = { sha256 = "478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4" } }]
+version = "0.52.1"
+wheels = [{ url = "https://files.pythonhosted.org/packages/81/0d/13d1d239a25cbfb19e740db83143e95c772a1fe10202dda4b76792b114dd/starlette-0.52.1-py3-none-any.whl", upload-time = 2026-01-18T13:34:09Z, size = 74272, hashes = { sha256 = "0029d43eb3d273bc4f83a08720b4912ea4b071087a3b48db01b7c839f7954d74" } }]
 
 [[packages]]
 name = "typing-extensions"
