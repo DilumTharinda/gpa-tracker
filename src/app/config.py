@@ -26,6 +26,8 @@ class AppConfig:
     access_team_domain: str
     access_aud: str
     allowed_email: str
+    turnstile_site_key: str = ""
+    turnstile_secret_key: str = ""
 
 
 def _env_get(env: Any, key: str, default: str = "") -> str:
@@ -59,4 +61,6 @@ async def get_config(request: Request) -> AppConfig:
         access_team_domain=_env_get(env, "ACCESS_TEAM_DOMAIN", "").strip(),
         access_aud=_env_get(env, "ACCESS_AUD", "").strip(),
         allowed_email=_env_get(env, "ALLOWED_EMAIL", "").strip().lower(),
+        turnstile_site_key=_env_get(env, "TURNSTILE_SITE_KEY", "").strip(),
+        turnstile_secret_key=_env_get(env, "TURNSTILE_SECRET_KEY", "").strip(),
     )

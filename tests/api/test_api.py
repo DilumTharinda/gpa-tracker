@@ -204,3 +204,43 @@ def test_planner_and_eligibility_endpoints(client: AsgiTestClient):
     assert len(elg["criteria"]) == 8
     assert len(elg["classes"]) == 3
     assert len(elg["notes"]) >= 1
+
+
+def test_turnstile_config_and_verify(db: SqliteDatabase, monkeypatch):
+    from app.api import turnstile as turnstile_api
+    from app.auth import get_current_user_email
+    from app.config import AppConfig, get_config
+
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_user_email] = lambda: "student@example.com"
+    app.dependency_overrides[get_config] = lambda: AppConfig(
+        environment="production",
+        dev_bypass_auth=False,
+        access_team_domain="dilum.cloudflareaccess.com",
+        access_aud="aud",
+        allowed_email="student@example.com",
+        turnstile_site_key="site-key-123",
+        turnstile_secret_key="secret-key-456",
+    )
+    c = AsgiTestClient(app)
+
+    r_cfg = c.get("/api/turnstile/config")
+    assert r_cfg.status_code == 200
+    assert r_cfg.json() == {"enabled": True, "site_key": "site-key-123"}
+
+    async def fake_ok(_secret: str, _token: str, _ip=None):
+        return {"success": True}
+
+    monkeypatch.setattr(turnstile_api, "_verify_turnstile_token", fake_ok)
+    r_ok = c.post("/api/turnstile/verify", json_body={"token": "good-token"})
+    assert r_ok.status_code == 200
+    assert r_ok.json() == {"verified": True}
+
+    async def fake_fail(_secret: str, _token: str, _ip=None):
+        return {"success": False}
+
+    monkeypatch.setattr(turnstile_api, "_verify_turnstile_token", fake_fail)
+    r_fail = c.post("/api/turnstile/verify", json_body={"token": "bad-token"})
+    assert r_fail.status_code == 403
+    assert r_fail.json()["error"]["code"] == "turnstile_failed"

@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api import courses, eligibility, gpa, planner, results, settings
+from app.api import courses, eligibility, gpa, planner, results, settings, turnstile
 from app.auth import get_current_user_email
 from app.config import AppError
 from app.schemas import MeResponse
@@ -67,6 +67,7 @@ def create_app() -> FastAPI:
     application.include_router(gpa.router)
     application.include_router(planner.router)
     application.include_router(eligibility.router)
+    application.include_router(turnstile.router)
 
     return application
 

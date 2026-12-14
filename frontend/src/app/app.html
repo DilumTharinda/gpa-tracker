@@ -1,3 +1,6 @@
+@if (turnstileRequired() && turnstileSiteKey(); as siteKey) {
+  <app-turnstile-gate [siteKey]="siteKey" (verified)="onTurnstileVerified()" />
+} @else {
 <div class="shell">
   <header class="mobile-header">
     <div class="brand-compact">
@@ -96,3 +99,4 @@
     <div class="toast" role="status" aria-live="polite">{{ msg }}</div>
   }
 </div>
+}
