@@ -161,7 +161,7 @@ import { ResultDialogSaveEvent, ResultFormDialogComponent } from './result-form.
       gap: 0.5rem;
       margin-bottom: 0.9rem;
       background: var(--primary-soft);
-      border-color: #bfdbfe;
+      border-color: var(--primary-border);
     }
     .course-list {
       display: flex;

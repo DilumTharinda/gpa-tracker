@@ -102,7 +102,7 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
       gap: 1rem;
     }
     .hero {
-      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      background: var(--hero-bg);
     }
     .hero-top {
       display: flex;

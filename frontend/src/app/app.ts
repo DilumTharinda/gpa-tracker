@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ApiService } from './core/api.service';
 import { SessionService } from './core/session.service';
+import { ThemeService } from './core/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -13,6 +14,7 @@ import { SessionService } from './core/session.service';
 export class App implements OnInit {
   private readonly api = inject(ApiService);
   readonly session = inject(SessionService);
+  readonly theme = inject(ThemeService);
   readonly userEmail = signal<string | null>(null);
 
   readonly navItems = [
