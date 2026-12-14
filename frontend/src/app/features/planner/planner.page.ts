@@ -18,104 +18,110 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
         <div class="alert alert-danger" role="alert">{{ error() }}</div>
       }
 
-      <form class="card form-card" (ngSubmit)="calculate()">
-        <div class="shortcuts-row" aria-label="Quick target shortcuts">
-          @for (t of quickTargets; track t.value) {
-            <button
-              type="button"
-              class="btn btn-sm"
-              [class.btn-primary]="targetGpa() === t.value"
-              (click)="applyTarget(t.value)"
-            >
-              {{ t.label }}
+      <div class="planner-grid">
+        <div class="planner-col">
+          <form class="card form-card" (ngSubmit)="calculate()">
+            <div class="shortcuts-row" aria-label="Quick target shortcuts">
+              @for (t of quickTargets; track t.value) {
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-primary]="targetGpa() === t.value"
+                  (click)="applyTarget(t.value)"
+                >
+                  {{ t.label }}
+                </button>
+              }
+            </div>
+
+            <div class="inputs-grid">
+              <div class="field">
+                <label for="target-gpa">Target GPA (0.00 – 4.00)</label>
+                <input
+                  id="target-gpa"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="4"
+                  [ngModel]="targetGpa()"
+                  (ngModelChange)="targetGpa.set(+$event)"
+                  name="targetGpa"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="planned-credits">Planned remaining credits</label>
+                <input
+                  id="planned-credits"
+                  type="number"
+                  min="1"
+                  step="1"
+                  [ngModel]="plannedCredits()"
+                  (ngModelChange)="plannedCredits.set(+$event)"
+                  name="plannedCredits"
+                  required
+                />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" [disabled]="loading()">
+              {{ loading() ? 'Calculating…' : 'Calculate' }}
             </button>
+          </form>
+
+          @if (result(); as r) {
+            <section class="card result-card">
+              <div class="result-header">
+                <div>
+                  <div class="muted">Required average grade point</div>
+                  <app-gpa-badge [gpa]="r.required_avg_gp" size="lg" />
+                </div>
+                <app-status-chip [status]="r.status" />
+              </div>
+
+              <dl class="stats">
+                <div>
+                  <dt>Lowest grade needed</dt>
+                  <dd>{{ r.lowest_grade_needed ?? 'Not achievable (> 4.0)' }}</dd>
+                </div>
+                <div>
+                  <dt>Current GPA</dt>
+                  <dd>
+                    {{ r.current.gpa !== null ? r.current.gpa.toFixed(2) : '—' }}
+                    ({{ r.current.counted_credits }} cr)
+                  </dd>
+                </div>
+                <div>
+                  <dt>Max achievable GPA</dt>
+                  <dd>{{ r.max_achievable_gpa.toFixed(2) }}</dd>
+                </div>
+              </dl>
+            </section>
           }
         </div>
 
-        <div class="inputs-grid">
-          <div class="field">
-            <label for="target-gpa">Target GPA (0.00 – 4.00)</label>
-            <input
-              id="target-gpa"
-              type="number"
-              step="0.01"
-              min="0"
-              max="4"
-              [ngModel]="targetGpa()"
-              (ngModelChange)="targetGpa.set(+$event)"
-              name="targetGpa"
-              required
-            />
-          </div>
-          <div class="field">
-            <label for="planned-credits">Planned remaining credits</label>
-            <input
-              id="planned-credits"
-              type="number"
-              min="1"
-              step="1"
-              [ngModel]="plannedCredits()"
-              (ngModelChange)="plannedCredits.set(+$event)"
-              name="plannedCredits"
-              required
-            />
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary" [disabled]="loading()">
-          {{ loading() ? 'Calculating…' : 'Calculate' }}
-        </button>
-      </form>
-
-      @if (result(); as r) {
-        <section class="card result-card">
-          <div class="result-header">
-            <div>
-              <div class="muted">Required average grade point</div>
-              <app-gpa-badge [gpa]="r.required_avg_gp" size="lg" />
-            </div>
-            <app-status-chip [status]="r.status" />
-          </div>
-
-          <dl class="stats">
-            <div>
-              <dt>Lowest grade needed</dt>
-              <dd>{{ r.lowest_grade_needed ?? 'Not achievable (> 4.0)' }}</dd>
-            </div>
-            <div>
-              <dt>Current GPA</dt>
-              <dd>
-                {{ r.current.gpa !== null ? r.current.gpa.toFixed(2) : '—' }}
-                ({{ r.current.counted_credits }} cr)
-              </dd>
-            </div>
-            <div>
-              <dt>Max achievable GPA</dt>
-              <dd>{{ r.max_achievable_gpa.toFixed(2) }}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section class="card">
-          <h2 class="section-title">All class thresholds ({{ r.planned_credits }} remaining cr)</h2>
-          <div class="shortcut-list">
-            @for (s of r.shortcuts; track s.label) {
-              <div class="shortcut-row">
-                <div>
-                  <strong>{{ s.label }}</strong>
-                  <div class="muted">
-                    Needs {{ s.required_avg_gp.toFixed(2) }}
-                    @if (s.lowest_grade_needed) {
-                      (avg {{ s.lowest_grade_needed }})
-                    }
+        @if (result(); as r) {
+          <section class="card">
+            <h2 class="section-title">All class thresholds ({{ r.planned_credits }} remaining cr)</h2>
+            <div class="shortcut-list">
+              @for (s of r.shortcuts; track s.label) {
+                <div class="shortcut-row">
+                  <div>
+                    <strong>{{ s.label }}</strong>
+                    <div class="muted">
+                      Needs {{ s.required_avg_gp.toFixed(2) }}
+                      @if (s.lowest_grade_needed) {
+                        (avg {{ s.lowest_grade_needed }})
+                      }
+                    </div>
                   </div>
+                  <app-status-chip [status]="s.status" />
                 </div>
-                <app-status-chip [status]="s.status" />
-              </div>
-            }
-          </div>
-        </section>
-      }
+              }
+            </div>
+          </section>
+        }
+      </div>
     </div>
   `,
   styles: `
@@ -123,6 +129,23 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
       display: flex;
       flex-direction: column;
       gap: 1rem;
+    }
+    .planner-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+    .planner-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    @media (min-width: 1024px) {
+      .planner-grid {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 1.25rem;
+      }
     }
     .shortcuts-row {
       display: flex;
