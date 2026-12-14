@@ -164,9 +164,15 @@ import { ResultDialogSaveEvent, ResultFormDialogComponent } from './result-form.
       border-color: var(--primary-border);
     }
     .course-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+    @media (min-width: 1080px) {
+      .course-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem;
+      }
     }
     .result-top {
       display: flex;

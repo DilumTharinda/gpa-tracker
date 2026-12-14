@@ -18,138 +18,140 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
         <div class="alert alert-danger" role="alert">{{ error() }}</div>
       }
 
-      <form class="card" (ngSubmit)="saveSettings()">
-        <h2 class="section-title">Degree Configuration</h2>
+      <div class="settings-grid">
+        <form class="card" (ngSubmit)="saveSettings()">
+          <h2 class="section-title">Degree Configuration</h2>
 
-        <div class="field">
-          <label for="degree-track">Degree track</label>
-          <select
-            id="degree-track"
-            [ngModel]="degreeTrack()"
-            (ngModelChange)="degreeTrack.set($event)"
-            name="degreeTrack"
-          >
-            <option value="HONS_IT">BSc Hons (IT) — 4-year</option>
-            <option value="BSC_IT">BSc (IT) — 3-year exit</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="entry-year">Entry academic year (start year, e.g. 2023 for 2023/24)</label>
-          <input
-            id="entry-year"
-            type="number"
-            min="2000"
-            max="2100"
-            placeholder="e.g. 2023"
-            [ngModel]="entryYear()"
-            (ngModelChange)="entryYear.set($event === '' || $event === null ? null : +$event)"
-            name="entryYear"
-          />
-        </div>
-
-        <label class="checkbox-row">
-          <input
-            type="checkbox"
-            [ngModel]="countNonGpa()"
-            (ngModelChange)="countNonGpa.set($event)"
-            name="countNonGpa"
-          />
-          <span>Count non-GPA credits toward eligibility credit totals (72 / 102 / 132)</span>
-        </label>
-
-        <button type="submit" class="btn btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Saving…' : 'Save settings' }}
-        </button>
-      </form>
-
-      <section class="card">
-        <h2 class="section-title">Custom Courses</h2>
-        <p class="muted">
-          Add courses not in the seeded 2023/2024 IT catalogue. Seeded courses cannot be deleted.
-        </p>
-
-        <form class="custom-form" (ngSubmit)="addCustomCourse()">
-          <div class="row-two">
-            <div class="field">
-              <label for="custom-code">Course code</label>
-              <input
-                id="custom-code"
-                type="text"
-                placeholder="INTE 32993"
-                [ngModel]="newCode()"
-                (ngModelChange)="newCode.set($event)"
-                name="newCode"
-                required
-              />
-            </div>
-            <div class="field">
-              <label for="custom-status">Status</label>
-              <select
-                id="custom-status"
-                [ngModel]="newStatus()"
-                (ngModelChange)="newStatus.set($event)"
-                name="newStatus"
-              >
-                <option value="C">Compulsory (C)</option>
-                <option value="O">Optional (O)</option>
-                <option value="A">Auxiliary (A)</option>
-              </select>
-            </div>
+          <div class="field">
+            <label for="degree-track">Degree track</label>
+            <select
+              id="degree-track"
+              [ngModel]="degreeTrack()"
+              (ngModelChange)="degreeTrack.set($event)"
+              name="degreeTrack"
+            >
+              <option value="HONS_IT">BSc Hons (IT) — 4-year</option>
+              <option value="BSC_IT">BSc (IT) — 3-year exit</option>
+            </select>
           </div>
 
           <div class="field">
-            <label for="custom-title">Title</label>
+            <label for="entry-year">Entry academic year (start year, e.g. 2023 for 2023/24)</label>
             <input
-              id="custom-title"
-              type="text"
-              placeholder="Course title"
-              [ngModel]="newTitle()"
-              (ngModelChange)="newTitle.set($event)"
-              name="newTitle"
-              required
+              id="entry-year"
+              type="number"
+              min="2000"
+              max="2100"
+              placeholder="e.g. 2023"
+              [ngModel]="entryYear()"
+              (ngModelChange)="entryYear.set($event === '' || $event === null ? null : +$event)"
+              name="entryYear"
             />
           </div>
 
           <label class="checkbox-row">
             <input
               type="checkbox"
-              [ngModel]="newCountsGpa()"
-              (ngModelChange)="newCountsGpa.set($event)"
-              name="newCountsGpa"
+              [ngModel]="countNonGpa()"
+              (ngModelChange)="countNonGpa.set($event)"
+              name="countNonGpa"
             />
-            <span>Counts toward GPA</span>
+            <span>Count non-GPA credits toward eligibility credit totals (72 / 102 / 132)</span>
           </label>
 
-          <button type="submit" class="btn btn-primary">Add custom course</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Save settings' }}
+          </button>
         </form>
 
-        @if (customCourses().length > 0) {
-          <div class="custom-list">
-            @for (c of customCourses(); track c.code) {
-              <div class="custom-row">
-                <div>
-                  <strong>{{ c.code }}</strong> — {{ c.title }}
-                  <div class="custom-meta">
-                    <span>Y{{ c.level }} · {{ c.credits }} cr</span>
-                    <app-status-chip [status]="c.status" />
-                    @if (!c.counts_gpa) {
-                      <app-status-chip status="not in GPA" />
-                    }
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-danger"
-                  (click)="deleteCustomCourse(c.code)"
-                >
-                  Delete
-                </button>
+        <section class="card">
+          <h2 class="section-title">Custom Courses</h2>
+          <p class="muted">
+            Add courses not in the seeded 2023/2024 IT catalogue. Seeded courses cannot be deleted.
+          </p>
+
+          <form class="custom-form" (ngSubmit)="addCustomCourse()">
+            <div class="row-two">
+              <div class="field">
+                <label for="custom-code">Course code</label>
+                <input
+                  id="custom-code"
+                  type="text"
+                  placeholder="INTE 32993"
+                  [ngModel]="newCode()"
+                  (ngModelChange)="newCode.set($event)"
+                  name="newCode"
+                  required
+                />
               </div>
-            }
-          </div>
-        }
-      </section>
+              <div class="field">
+                <label for="custom-status">Status</label>
+                <select
+                  id="custom-status"
+                  [ngModel]="newStatus()"
+                  (ngModelChange)="newStatus.set($event)"
+                  name="newStatus"
+                >
+                  <option value="C">Compulsory (C)</option>
+                  <option value="O">Optional (O)</option>
+                  <option value="A">Auxiliary (A)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="custom-title">Title</label>
+              <input
+                id="custom-title"
+                type="text"
+                placeholder="Course title"
+                [ngModel]="newTitle()"
+                (ngModelChange)="newTitle.set($event)"
+                name="newTitle"
+                required
+              />
+            </div>
+
+            <label class="checkbox-row">
+              <input
+                type="checkbox"
+                [ngModel]="newCountsGpa()"
+                (ngModelChange)="newCountsGpa.set($event)"
+                name="newCountsGpa"
+              />
+              <span>Counts toward GPA</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary">Add custom course</button>
+          </form>
+
+          @if (customCourses().length > 0) {
+            <div class="custom-list">
+              @for (c of customCourses(); track c.code) {
+                <div class="custom-row">
+                  <div>
+                    <strong>{{ c.code }}</strong> — {{ c.title }}
+                    <div class="custom-meta">
+                      <span>Y{{ c.level }} · {{ c.credits }} cr</span>
+                      <app-status-chip [status]="c.status" />
+                      @if (!c.counts_gpa) {
+                        <app-status-chip status="not in GPA" />
+                      }
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-danger"
+                    (click)="deleteCustomCourse(c.code)"
+                  >
+                    Delete
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      </div>
     </div>
   `,
   styles: `
@@ -157,6 +159,18 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
       display: flex;
       flex-direction: column;
       gap: 1rem;
+    }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .settings-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 1.25rem;
+      }
     }
     .section-title {
       margin: 0 0 0.75rem;

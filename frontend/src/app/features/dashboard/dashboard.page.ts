@@ -34,72 +34,105 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
         </div>
       </section>
 
-      <section class="section">
-        <h2 class="section-title">By Year</h2>
-        <div class="year-grid">
-          @for (y of [1, 2, 3, 4]; track y) {
-            <a class="tile card" routerLink="/results" [queryParams]="{ year: y }">
-              <div class="tile-label">Year {{ y }}</div>
-              <app-gpa-badge [gpa]="yearGpa(y)?.gpa ?? null" />
-              <div class="tile-sub">{{ yearGpa(y)?.counted_credits ?? 0 }} cr</div>
-            </a>
+      <div class="dash-grid">
+        <div class="dash-main">
+          <section class="section">
+            <h2 class="section-title">By Year</h2>
+            <div class="year-grid">
+              @for (y of [1, 2, 3, 4]; track y) {
+                <a class="tile card" routerLink="/results" [queryParams]="{ year: y }">
+                  <div class="tile-label">Year {{ y }}</div>
+                  <app-gpa-badge [gpa]="yearGpa(y)?.gpa ?? null" />
+                  <div class="tile-sub">{{ yearGpa(y)?.counted_credits ?? 0 }} cr</div>
+                </a>
+              }
+            </div>
+          </section>
+
+          @if ((gpa()?.by_semester?.length ?? 0) > 0) {
+            <section class="section">
+              <h2 class="section-title">By Semester</h2>
+              <div class="sem-strip">
+                @for (s of gpa()!.by_semester; track s.semester) {
+                  <a
+                    class="sem-pill card"
+                    routerLink="/results"
+                    [queryParams]="{ semester: s.semester }"
+                  >
+                    <span class="sem-label">Sem {{ s.semester }}</span>
+                    <app-gpa-badge [gpa]="s.gpa" />
+                    <span class="tile-sub">{{ s.counted_credits }} cr</span>
+                  </a>
+                }
+              </div>
+            </section>
           }
         </div>
-      </section>
 
-      @if ((gpa()?.by_semester?.length ?? 0) > 0) {
-        <section class="section">
-          <h2 class="section-title">By Semester</h2>
-          <div class="sem-strip">
-            @for (s of gpa()!.by_semester; track s.semester) {
-              <a
-                class="sem-pill card"
-                routerLink="/results"
-                [queryParams]="{ semester: s.semester }"
-              >
-                <span class="sem-label">Sem {{ s.semester }}</span>
-                <app-gpa-badge [gpa]="s.gpa" />
-                <span class="tile-sub">{{ s.counted_credits }} cr</span>
-              </a>
-            }
-          </div>
-        </section>
-      }
-
-      @if (eligibility(); as elg) {
-        <section class="section">
-          <div class="section-header">
-            <h2 class="section-title">Class Progress</h2>
-            <a routerLink="/eligibility" class="link">Full breakdown →</a>
-          </div>
-          <div class="class-list card">
-            @for (cl of elg.classes; track cl.name) {
-              <div class="class-row">
-                <span class="class-name">{{ cl.name }}</span>
-                <app-status-chip [status]="cl.status" />
+        <div class="dash-side">
+          @if (eligibility(); as elg) {
+            <section class="section">
+              <div class="section-header">
+                <h2 class="section-title">Class Progress</h2>
+                <a routerLink="/eligibility" class="link">Full breakdown →</a>
               </div>
-            }
-          </div>
-        </section>
-      }
+              <div class="class-list card">
+                @for (cl of elg.classes; track cl.name) {
+                  <div class="class-row">
+                    <span class="class-name">{{ cl.name }}</span>
+                    <app-status-chip [status]="cl.status" />
+                  </div>
+                }
+              </div>
+            </section>
+          }
 
-      <section class="quick-links">
-        <a routerLink="/planner" class="card quick-card">
-          <strong>Target GPA Planner</strong>
-          <span class="muted">See grades needed to hit 3.00, 3.30, or 3.70</span>
-        </a>
-        <a routerLink="/eligibility" class="card quick-card">
-          <strong>Degree Eligibility</strong>
-          <span class="muted">Track credit and compulsory unit criteria</span>
-        </a>
-      </section>
+          <section class="quick-links">
+            <a routerLink="/planner" class="card quick-card">
+              <strong>Target GPA Planner</strong>
+              <span class="muted">See grades needed to hit 3.00, 3.30, or 3.70</span>
+            </a>
+            <a routerLink="/eligibility" class="card quick-card">
+              <strong>Degree Eligibility</strong>
+              <span class="muted">Track credit and compulsory unit criteria</span>
+            </a>
+          </section>
+        </div>
+      </div>
     </div>
   `,
   styles: `
     .dashboard {
       display: flex;
       flex-direction: column;
+      gap: 1.1rem;
+    }
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 1fr;
       gap: 1rem;
+    }
+    .dash-main,
+    .dash-side {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+    }
+    @media (min-width: 1080px) {
+      .dash-grid {
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 1.25rem;
+      }
+      .sem-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        overflow-x: visible;
+      }
+      .quick-links {
+        grid-template-columns: 1fr;
+      }
     }
     .hero {
       background: var(--hero-bg);
