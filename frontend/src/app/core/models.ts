@@ -10,7 +10,9 @@ export type Grade =
   | 'C-'
   | 'D+'
   | 'D'
-  | 'E';
+  | 'E'
+  | 'PASS'
+  | 'FAIL';
 
 export const ALL_GRADES: readonly Grade[] = [
   'A+',
@@ -26,6 +28,8 @@ export const ALL_GRADES: readonly Grade[] = [
   'D',
   'E',
 ];
+
+export const PASS_FAIL_GRADES: readonly Grade[] = ['PASS', 'FAIL'];
 
 export type CourseStatus = 'C' | 'O' | 'A';
 export type DegreeTrack = 'BSC_IT' | 'HONS_IT';

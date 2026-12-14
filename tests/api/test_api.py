@@ -107,12 +107,21 @@ def test_results_crud_repeats_filters_and_gpa(client: AsgiTestClient):
     assert r_missing_sem.status_code == 422
     assert r_missing_sem.json()["error"]["code"] == "semester_required"
 
-    # Provide semester_taken for GNCT 13212 (non-GPA)
+    # Provide semester_taken for GNCT 13212 (non-GPA Pass/Fail)
     r_gnct = client.post(
         "/api/results",
-        json_body={"course_code": "GNCT 13212", "grade": "B", "semester_taken": 2},
+        json_body={"course_code": "GNCT 13212", "grade": "PASS", "semester_taken": 2},
     )
     assert r_gnct.status_code == 201
+    assert r_gnct.json()["result"]["grade"] == "PASS"
+
+    # PASS/FAIL rejected on regular letter-grade GPA courses
+    r_bad_pf = client.post(
+        "/api/results",
+        json_body={"course_code": "INTE 21323", "grade": "PASS"},
+    )
+    assert r_bad_pf.status_code == 422
+    assert r_bad_pf.json()["error"]["code"] == "validation_error"
 
     # Add INTE 21323 (Year 2 Sem 3, 3 cr) = B+ (3.3)
     r1 = client.post(

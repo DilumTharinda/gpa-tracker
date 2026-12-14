@@ -12,6 +12,7 @@ from app.repo.courses_repo import CoursesRepo
 from app.repo.results_repo import ResultsRepo
 from app.repo.settings_repo import SettingsRepo
 from app.rules.gpa import compute_gpa
+from app.rules.grades import PASS_FAIL_GRADES, is_pass_fail_course
 from app.rules.repeats import AttemptRecord, check_result_warnings
 from app.schemas import (
     AttemptOut,
@@ -100,6 +101,15 @@ async def create_result(
             f"Pick the semester you took {course['code']}.",
         )
 
+    if payload.grade in PASS_FAIL_GRADES and not is_pass_fail_course(
+        course["code"], course["counts_gpa"]
+    ):
+        raise AppError(
+            422,
+            "validation_error",
+            f"PASS/FAIL grades are only supported for Pass/Fail GNCT units, not {course['code']}.",
+        )
+
     existing_rows = await results_repo.list_for_course(course["code"])
     attempt_num = (
         payload.attempt
@@ -177,6 +187,15 @@ async def update_result(
             422,
             "semester_required",
             f"Pick the semester you took {course['code']}.",
+        )
+
+    if new_grade in PASS_FAIL_GRADES and not is_pass_fail_course(
+        course["code"], course["counts_gpa"]
+    ):
+        raise AppError(
+            422,
+            "validation_error",
+            f"PASS/FAIL grades are only supported for Pass/Fail GNCT units, not {course['code']}.",
         )
 
     if await results_repo.attempt_exists(course["code"], new_attempt, exclude_id=result_id):

@@ -35,7 +35,7 @@ Filters combine with AND. A `semester` that conflicts with `year` (e.g. year 1, 
 
 ### 1.3 Schemas and examples
 
-**Grade values:** `A+ A A- B+ B B- C+ C C- D+ D E`
+**Grade values:** `A+ A A- B+ B B- C+ C C- D+ D E`, plus `PASS` / `FAIL` for non-GPA `GNCT` units (`GNCT 13212`, `GNCT 23212`). `academic_year` matches `^\d{4}(/\d{2})?$` when provided.
 
 **`GET /api/results?year=2&semester=3`**
 
@@ -193,10 +193,10 @@ Behaviour:
 
 ### 2.3 Add result flow
 
-1. Type in the course search (code or title); pick a course.
+1. Type in the course search (code or title, space-insensitive so `ACLT11013` matches `ACLT 11013`); pick a course.
 2. The form shows "Year 2 · Sem 3 · 3 credits · Compulsory" from the code.
 3. If the semester digit is 3 or 4, a **semester** dropdown (limited to that year's semesters) becomes required.
-4. Choose the grade from a 12-button picker (A+ … E); optionally enter the academic year.
+4. Choose the grade from the 12-button picker (`A+ … E`), or **Pass / Fail** buttons for non-GPA `GNCT` units (`GNCT 13212`, `GNCT 23212`); optionally enter the academic year.
 5. If the course already has a result, the form defaults to the next attempt number and shows the re-sit rule.
 6. Save → toast, list and GPA refresh. Soft warnings appear as a non-blocking banner.
 
@@ -204,7 +204,7 @@ Behaviour:
 
 ```
 frontend/src/app/
-  core/        api.service.ts, auth.interceptor.ts, error.interceptor.ts, models.ts
+  core/        api.service.ts, error.interceptor.ts, models.ts, session.service.ts, theme.service.ts
   features/
     dashboard/    dashboard.page.ts
     results/      results.page.ts, result-form.dialog.ts, filter-bar.component.ts
@@ -212,14 +212,14 @@ frontend/src/app/
     eligibility/  eligibility.page.ts
     settings/     settings.page.ts
   shared/      grade-picker.component.ts, gpa-badge.component.ts, status-chip.component.ts
-  app.routes.ts, app.config.ts
+  app.routes.ts, app.config.ts, app.ts, app.html, app.css
 ```
 
-- Standalone components, `signal()` for filters and loaded data, `HttpClient` through one `ApiService`.
-- A small `ResultsStore` holds the filter signals and refetches `/api/results` and `/api/gpa` when they change.
-- **Session expiry:** if the Access session lapses, API calls can be redirected to the Google/Access login and fail in the browser. The error interceptor treats network/redirect failures on `/api/*` as "session expired" and offers a **Reload** button that triggers a full page load (which re-runs the login).
-- Dev proxy: `proxy.conf.json` sends `/api` to `http://localhost:8787`.
-- Styling: mobile-first; bottom tab bar on small screens, side nav on desktop. Angular Material is optional; plain CSS is enough for v1.
+- Standalone components (Angular 22), `signal()` for filters and loaded data, `HttpClient` through `ApiService` (with `shareReplay(1)` caching on `/api/courses`, invalidated on custom course mutations).
+- **Theme & branding:** `ThemeService` persists light/dark mode in `localStorage` with a Sun/Moon toggle in the desktop sidebar and mobile header; browser tab uses a blue rounded **"G"** avatar favicon (`favicon.svg` + `favicon.ico`).
+- **Session expiry:** if the Access session lapses, API calls can be redirected to the Google/Access login and fail in the browser. The error interceptor treats status `0` / `401` on `/api/*` as "session expired" and offers a **Reload** button that triggers a full page load.
+- Dev proxy: `frontend/proxy.conf.json` sends `/api` to `http://localhost:8787`.
+- Styling: mobile-first (`< 840px` bottom tab bar + sticky header); desktop (`>= 840px` / `>= 1024px`) expands up to `1360px` with sidebar navigation and 2-column responsive grids across Dashboard, Results, Planner, Eligibility, and Settings.
 
 ### 2.5 UI acceptance checks
 

@@ -6,7 +6,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-GradeLiteral = Literal["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "E"]
+GradeLiteral = Literal[
+    "A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "E", "PASS", "FAIL"
+]
 StatusLiteral = Literal["C", "O", "A"]
 TrackLiteral = Literal["BSC_IT", "HONS_IT"]
 

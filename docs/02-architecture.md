@@ -49,11 +49,11 @@ Data model and rules: see [03-business-rules-and-data.md](03-business-rules-and-
 ## 4. Authentication and security
 
 1. **Access (edge):** create a Zero Trust organisation (free plan), add Google as an identity provider (OAuth client from Google Cloud Console; redirect URI is `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`), then protect the Worker's hostname with an Access application whose policy allows **only your email**. If you use `workers.dev`, Access can be switched on for the Worker from its settings; otherwise create a self-hosted application for the hostname. Confirm the exact steps in the current Cloudflare docs.
-2. **Worker (defence in depth):** every `/api/*` request must carry `Cf-Access-Jwt-Assertion`. The Worker verifies the signature against the team's public keys (`https://<team>.cloudflareaccess.com/cdn-cgi/access/certs`), the `aud` (the Access application's AUD tag), the issuer and the email claim. Failure → `401`.
-3. **Config (Worker vars):** `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ALLOWED_EMAIL`. None are secret, but keep them out of source files you share; use `wrangler.jsonc` `vars` or the dashboard.
+2. **Worker (defence in depth):** every `/api/*` request must carry `Cf-Access-Jwt-Assertion`. The Worker fails closed (requires `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, and `ALLOWED_EMAIL` to all be configured), verifies the RS256 signature using Web Crypto against the team's public keys (`https://<team>.cloudflareaccess.com/cdn-cgi/access/certs`, refreshing the 5-minute JWKS cache on a `kid` miss for key rotation), checks `aud`, `iss`, `exp`/`nbf`, and matches `email == ALLOWED_EMAIL`. Failure → `401`.
+3. **Config (Worker vars):** `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ALLOWED_EMAIL` are managed in the Cloudflare Dashboard; `wrangler.jsonc` sets `"keep_vars": true` and only commits `"ENVIRONMENT": "production"` so deploys never overwrite Dashboard values or expose personal email in Git.
 4. **Local dev:** a `DEV_BYPASS_AUTH=true` variable in `.dev.vars` (git-ignored) skips the JWT check. It must never be set in production, and the Worker refuses to start with it when `ENVIRONMENT=production`.
 5. **Static assets** are served by the platform and are protected by Access at the edge only. They contain no data or secrets.
-6. **API hygiene:** Pydantic validation on all input, parameterized D1 queries (`.bind()`), no raw string SQL, same-origin only (no CORS needed), JSON error format without stack traces.
+6. **API hygiene:** Pydantic validation on all input (including `academic_year` format), parameterized D1 queries (`.bind()` with `jsnull` for `None`), no raw string SQL, same-origin only (no CORS needed), security headers on `/api/*` (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`), JSON error format without stack traces.
 
 ## 5. Deployment view
 
@@ -68,20 +68,22 @@ flowchart TB
 
 | Environment | How it runs | Database |
 |---|---|---|
-| Local | `uv run pywrangler dev` (port 8787) + `ng serve` proxying `/api` | Local D1 (SQLite file managed by Wrangler) |
-| Preview | Cloudflare Git integration on branches/PRs | Preview or dev D1 (not production) |
-| Production | GitHub Actions on push to `main` | Production D1 |
+| Local (fast) | `uv run --no-sync python scripts/dev_server.py` (port 8787) + `ng serve` proxying `/api` | Local SQLite (`.wrangler/local_dev.sqlite3`, auto-migrated) |
+| Local (Worker) | `npx wrangler dev` (or `uv run pywrangler dev`) on port 8787 | Local D1 (SQLite file managed by Wrangler) |
+| Preview | GitHub Actions `Preview Deploy (PR)` (`wrangler versions upload --preview-alias pr-<N>`) | Shared `gpa-tracker` D1 binding |
+| Production | GitHub Actions `Deploy to Cloudflare (main only)` (`environment: production`) | Production D1 |
 
-Using both GitHub Actions and Cloudflare's Git integration can deploy twice. Keep production deploys in **one** place (GitHub Actions, because it runs tests first) and limit the Cloudflare integration to non-production branches.
+GitHub Actions handles both PR previews (`https://pr-<N>-gpa-tracker.official-web-site.workers.dev/`) and production deploys (`https://gpa-tracker.official-web-site.workers.dev/`), avoiding double deploys.
 
-**Wrangler config sketch** (verify option names against current Wrangler docs):
+**Wrangler config (`wrangler.jsonc`):**
 
 ```jsonc
 {
   "name": "gpa-tracker",
   "main": "src/worker.py",
-  "compatibility_date": "<set to the day you create the project>",
+  "compatibility_date": "2026-04-01",
   "compatibility_flags": ["python_workers"],
+  "preview_urls": true,
   "assets": {
     "directory": "./frontend/dist/gpa-tracker/browser",
     "binding": "ASSETS",
@@ -89,9 +91,10 @@ Using both GitHub Actions and Cloudflare's Git integration can deploy twice. Kee
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "gpa-tracker", "database_id": "<from wrangler d1 create>" }
+    { "binding": "DB", "database_name": "gpa-tracker", "database_id": "<D1 database_id>" }
   ],
-  "vars": { "ENVIRONMENT": "production", "ACCESS_TEAM_DOMAIN": "<team>.cloudflareaccess.com" }
+  "keep_vars": true,
+  "vars": { "ENVIRONMENT": "production" }
 }
 ```
 
