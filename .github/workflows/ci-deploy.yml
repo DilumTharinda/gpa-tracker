@@ -35,18 +35,59 @@ jobs:
         working-directory: frontend
 
       - name: Upload built frontend assets
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
           path: frontend/dist/gpa-tracker/browser
           retention-days: 1
 
+  preview:
+    name: Preview Deploy (PR)
+    needs: test-and-build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    environment:
+      name: preview
+      url: https://pr-${{ github.event.pull_request.number }}-gpa-tracker.official-web-site.workers.dev/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Download built frontend assets
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/gpa-tracker/browser
+
+      - name: Upload Cloudflare Worker preview version
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ERROR: Missing GitHub repository secrets CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID."
+            exit 1
+          fi
+          uv run pywrangler sync
+          npx --yes wrangler versions upload --preview-alias "pr-${{ github.event.pull_request.number }}"
+
   deploy:
     name: Deploy to Cloudflare (main only)
     needs: test-and-build
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
     environment:
       name: production
       url: https://gpa-tracker.official-web-site.workers.dev/
