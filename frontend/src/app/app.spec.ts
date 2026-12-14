@@ -63,7 +63,8 @@ describe('ResultFormDialogComponent', () => {
     fixture.detectChanges();
 
     fixture.componentInstance.selectCourse(SAMPLE_COURSES[1]);
-    fixture.componentInstance.grade.set('B');
+    fixture.componentInstance.grade.set('PASS');
+    expect(fixture.componentInstance.isPassFail()).toBe(true);
     expect(fixture.componentInstance.needsSemester()).toBe(true);
     expect(fixture.componentInstance.disabledReason()).toContain('Pick the semester');
 

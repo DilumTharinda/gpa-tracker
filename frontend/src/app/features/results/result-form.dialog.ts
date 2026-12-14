@@ -104,8 +104,12 @@ export interface ResultDialogSaveEvent {
             }
 
             <div class="field">
-              <label>Grade</label>
-              <app-grade-picker [value]="grade()" (valueChange)="grade.set($event)" />
+              <label>{{ isPassFail() ? 'Result (Pass / Fail)' : 'Grade' }}</label>
+              <app-grade-picker
+                [mode]="isPassFail() ? 'pass-fail' : 'letter'"
+                [value]="grade()"
+                (valueChange)="grade.set($event)"
+              />
             </div>
 
             <div class="row-two">
@@ -291,6 +295,11 @@ export class ResultFormDialogComponent implements OnInit {
     });
   });
 
+  readonly isPassFail = computed(() => {
+    const c = this.selectedCourse();
+    return c !== null && c.code.toUpperCase().startsWith('GNCT ') && !c.counts_gpa;
+  });
+
   readonly needsSemester = computed(() => {
     const c = this.selectedCourse();
     return c !== null && (c.sem_digit === 3 || c.sem_digit === 4);
@@ -334,6 +343,7 @@ export class ResultFormDialogComponent implements OnInit {
     this.selectedCourse.set(course);
     this.courseQuery.set(`${course.code} — ${course.title}`);
     this.semesterTaken.set(null);
+    this.grade.set(null);
 
     const existing = this.existingResults().find((r) => r.course.code === course.code);
     if (existing && existing.attempts.length > 0) {

@@ -112,8 +112,8 @@ class AsgiTestClient:
 def db() -> SqliteDatabase:
     conn = sqlite3.connect(":memory:")
     conn.execute("PRAGMA foreign_keys = ON;")
-    conn.executescript((MIGRATIONS_DIR / "0001_init.sql").read_text(encoding="utf-8"))
-    conn.executescript((MIGRATIONS_DIR / "0002_seed_courses.sql").read_text(encoding="utf-8"))
+    for mig in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        conn.executescript(mig.read_text(encoding="utf-8"))
     database = SqliteDatabase(conn)
     yield database
     conn.close()

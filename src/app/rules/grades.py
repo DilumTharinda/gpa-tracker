@@ -15,9 +15,19 @@ GRADE_POINTS: dict[str, float] = {
     "D+": 1.3,
     "D": 1.0,
     "E": 0.0,
+    # Pass/Fail units (e.g. GNCT 13212, GNCT 23212, counts_gpa=0):
+    # PASS satisfies C-or-better eligibility; FAIL does not.
+    "PASS": 2.0,
+    "FAIL": 0.0,
 }
 
+PASS_FAIL_GRADES: frozenset[str] = frozenset({"PASS", "FAIL"})
 VALID_GRADES: tuple[str, ...] = tuple(GRADE_POINTS.keys())
+
+
+def is_pass_fail_course(course_code: str, counts_gpa: bool) -> bool:
+    """Return True for non-GPA GNCT courses that use Pass/Fail grading."""
+    return course_code.strip().upper().startswith("GNCT ") and not counts_gpa
 
 # Ordered ascending by grade point for lowest-grade lookup.
 # A+ and A are both 4.0; doc 04 specifies returning "A" for 4.0.
