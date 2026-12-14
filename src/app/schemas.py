@@ -187,3 +187,16 @@ class EligibilityResponse(BaseModel):
     criteria: list[CriterionOut]
     classes: list[ClassEligibilityOut]
     notes: list[str]
+
+
+class TurnstileConfigOut(BaseModel):
+    enabled: bool
+    site_key: str | None = None
+
+
+class TurnstileVerifyRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=4096)
+
+
+class TurnstileVerifyResponse(BaseModel):
+    verified: bool

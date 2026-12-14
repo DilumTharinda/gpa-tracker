@@ -3,11 +3,14 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ApiService } from './core/api.service';
 import { SessionService } from './core/session.service';
 import { ThemeService } from './core/theme.service';
+import { TurnstileGateComponent } from './shared/turnstile-gate.component';
+
+const TURNSTILE_SESSION_KEY = 'gpa_turnstile_verified';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TurnstileGateComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -16,6 +19,9 @@ export class App implements OnInit {
   readonly session = inject(SessionService);
   readonly theme = inject(ThemeService);
   readonly userEmail = signal<string | null>(null);
+
+  readonly turnstileSiteKey = signal<string | null>(null);
+  readonly turnstileRequired = signal(false);
 
   readonly navItems = [
     { path: '/', label: 'Dashboard', exact: true },
@@ -30,5 +36,34 @@ export class App implements OnInit {
       next: (me) => this.userEmail.set(me.email),
       error: () => {},
     });
+
+    if (!this.isVerifiedInSession()) {
+      this.api.getTurnstileConfig().subscribe({
+        next: (cfg) => {
+          if (cfg.enabled && cfg.site_key) {
+            this.turnstileSiteKey.set(cfg.site_key);
+            this.turnstileRequired.set(true);
+          }
+        },
+        error: () => {},
+      });
+    }
+  }
+
+  onTurnstileVerified(): void {
+    try {
+      sessionStorage.setItem(TURNSTILE_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    this.turnstileRequired.set(false);
+  }
+
+  private isVerifiedInSession(): boolean {
+    try {
+      return sessionStorage.getItem(TURNSTILE_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
   }
 }

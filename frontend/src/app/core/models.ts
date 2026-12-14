@@ -189,3 +189,12 @@ export interface ResultFilters {
   status: CourseStatus | null;
   q: string;
 }
+
+export interface TurnstileConfig {
+  enabled: boolean;
+  site_key: string | null;
+}
+
+export interface TurnstileVerifyResponse {
+  verified: boolean;
+}

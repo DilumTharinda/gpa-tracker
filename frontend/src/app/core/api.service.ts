@@ -16,6 +16,8 @@ import {
   ResultUpdate,
   Settings,
   SettingsUpdate,
+  TurnstileConfig,
+  TurnstileVerifyResponse,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -103,6 +105,14 @@ export class ApiService {
 
   getEligibility(): Observable<EligibilityResponse> {
     return this.http.get<EligibilityResponse>('/api/eligibility');
+  }
+
+  getTurnstileConfig(): Observable<TurnstileConfig> {
+    return this.http.get<TurnstileConfig>('/api/turnstile/config');
+  }
+
+  verifyTurnstile(token: string): Observable<TurnstileVerifyResponse> {
+    return this.http.post<TurnstileVerifyResponse>('/api/turnstile/verify', { token });
   }
 
   private buildFilterParams(filters?: Partial<ResultFilters>): HttpParams {
